@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSat — Painel IoT do Talhao</title>
+  <style>
+    :root {
+      --verde: #2e7d32;
+      --verde-claro: #66bb6a;
+      --fundo: #0f1f14;
+      --card: #16291c;
+      --texto: #e8f5e9;
+      --alerta: #e53935;
+      --aviso: #fbc02d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
+      padding: 24px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    .sub { color: #9ccc9c; margin-bottom: 20px; font-size: .9rem; }
+    .barra {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin-bottom: 20px;
+    }
+    input[type=text] {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid #355c3c;
+      background: #0c160f; color: var(--texto); min-width: 220px;
+    }
+    button {
+      padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: 600; color: #fff; background: var(--verde);
+    }
+    button.sec { background: #455a64; }
+    button.danger { background: var(--alerta); }
+    button:hover { filter: brightness(1.1); }
+    .grid {
+      display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 18px;
+      border: 1px solid #244a2e;
+    }
+    .card .label { font-size: .8rem; color: #9ccc9c; text-transform: uppercase; letter-spacing: .5px; }
+    .card .valor { font-size: 2.1rem; font-weight: 700; margin-top: 6px; }
+    .card .unid { font-size: 1rem; color: #9ccc9c; }
+    .status-linha { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: .85rem; font-weight: 600;
+      background: #1f3a27;
+    }
+    .pill.on { background: var(--verde-claro); color: #06210c; }
+    .pill.off { background: #37474f; }
+    .pill.alerta { background: var(--alerta); }
+    .msg { font-size: .85rem; color: #9ccc9c; min-height: 1.2em; }
+    .mock { color: var(--aviso); }
+  </style>
+</head>
+<body>
+  <h1>🛰️ AgroSat — Painel do Talhao</h1>
+  <div class="sub">Agricultura de precisao · Global Solution FIAP 2026/1 · IoT</div>
+
+  <div class="barra">
+    <label>IP do ESP32:</label>
+    <input type="text" id="ip" value="http://192.168.4.1" />
+    <button onclick="conectar()">Conectar</button>
+    <button class="sec" onclick="atualizar()">Atualizar agora</button>
+    <button onclick="irrigarOn()">💧 Irrigar</button>
+    <button class="danger" onclick="irrigarOff()">Parar bomba</button>
+    <button class="sec" onclick="modoAuto()">Modo AUTO</button>
+  </div>
+
+  <div class="status-linha">
+    <span class="pill" id="pillWifi">Wi-Fi: --</span>
+    <span class="pill" id="pillMqtt">MQTT: --</span>
+    <span class="pill" id="pillBomba">Bomba: --</span>
+    <span class="pill" id="pillModo">Modo: --</span>
+    <span class="pill" id="pillAlerta">Seca: --</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Umidade do solo</div>
+      <div class="valor"><span id="umidadeSolo">--</span><span class="unid">%</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Temperatura</div>
+      <div class="valor"><span id="temperatura">--</span><span class="unid">°C</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Umidade do ar</div>
+      <div class="valor"><span id="umidadeAr">--</span><span class="unid">%</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Luminosidade</div>
+      <div class="valor"><span id="luminosidade">--</span><span class="unid">%</span></div>
+    </div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <script>
+    // Endpoints REST expostos pelo ESP32 (ver agrosat_esp32.ino):
+    //   GET  /leitura      -> umidadeSolo, temperatura, umidadeAr, luminosidade
+    //   GET  /status       -> estado geral (wifi, mqtt, bomba, modo, alertaSeca)
+    //   POST /irrigar      -> liga a bomba (modo MANUAL)
+    //   GET  /irrigar/off  -> desliga a bomba
+    //   GET  /modo/auto    -> volta ao modo automatico
+
+    let timer = null;
+
+    function base() {
+      return document.getElementById('ip').value.replace(/\/$/, '');
+    }
+    function msg(txt, mock = false) {
+      const el = document.getElementById('msg');
+      el.textContent = txt;
+      el.className = mock ? 'msg mock' : 'msg';
+    }
+
+    async function atualizar() {
+      try {
+        const [lr, st] = await Promise.all([
+          fetch(base() + '/leitura').then(r => r.json()),
+          fetch(base() + '/status').then(r => r.json())
+        ]);
+        renderLeitura(lr);
+        renderStatus(st);
+        msg('Conectado ao ESP32 · ultima atualizacao ' + new Date().toLocaleTimeString());
+      } catch (e) {
+        // Sem ESP32 acessivel: usa dados simulados (mock) para demonstracao.
+        renderLeitura(mockLeitura());
+        renderStatus(mockStatus());
+        msg('ESP32 nao respondeu — exibindo dados SIMULADOS (mock).', true);
+      }
+    }
+
+    function renderLeitura(d) {
+      document.getElementById('umidadeSolo').textContent  = d.umidadeSolo;
+      document.getElementById('temperatura').textContent  = Number(d.temperatura).toFixed(1);
+      document.getElementById('umidadeAr').textContent    = Number(d.umidadeAr).toFixed(0);
+      document.getElementById('luminosidade').textContent = d.luminosidade;
+    }
+
+    function renderStatus(s) {
+      setPill('pillWifi',  'Wi-Fi: ' + (s.wifi ? 'OK' : 'OFF'), s.wifi);
+      setPill('pillMqtt',  'MQTT: ' + (s.mqtt ? 'OK' : 'OFF'), s.mqtt);
+      setPill('pillBomba', 'Bomba: ' + (s.bombaLigada ? 'LIGADA' : 'desligada'), s.bombaLigada);
+      document.getElementById('pillModo').textContent = 'Modo: ' + (s.modo || '--');
+      const a = document.getElementById('pillAlerta');
+      a.textContent = 'Seca: ' + (s.alertaSeca ? 'ALERTA!' : 'ok');
+      a.className = 'pill ' + (s.alertaSeca ? 'alerta' : 'off');
+    }
+
+    function setPill(id, txt, on) {
+      const el = document.getElementById(id);
+      el.textContent = txt;
+      el.className = 'pill ' + (on ? 'on' : 'off');
+    }
+
+    async function irrigarOn() {
+      try { await fetch(base() + '/irrigar', { method: 'POST' }); msg('Comando: bomba LIGADA (manual).'); }
+      catch { msg('Falha ao enviar comando (mock).', true); }
+      atualizar();
+    }
+    async function irrigarOff() {
+      try { await fetch(base() + '/irrigar/off'); msg('Comando: bomba DESLIGADA.'); }
+      catch { msg('Falha ao enviar comando (mock).', true); }
+      atualizar();
+    }
+    async function modoAuto() {
+      try { await fetch(base() + '/modo/auto'); msg('Comando: modo AUTO.'); }
+      catch { msg('Falha ao enviar comando (mock).', true); }
+      atualizar();
+    }
+
+    function conectar() {
+      if (timer) clearInterval(timer);
+      atualizar();
+      timer = setInterval(atualizar, 3000);  // poll a cada 3s
+    }
+
+    // ---- mocks para demonstracao sem hardware ----
+    function mockLeitura() {
+      const solo = Math.floor(10 + Math.random() * 60);
+      return { idSensor: 1, umidadeSolo: solo, temperatura: 24 + Math.random() * 8,
+               umidadeAr: 50 + Math.random() * 30, luminosidade: Math.floor(Math.random() * 100) };
+    }
+    function mockStatus() {
+      return { wifi: true, mqtt: false, bombaLigada: false, modo: 'AUTO',
+               alertaSeca: false, limiarSeca: 20 };
+    }
+
+    // inicia em modo mock ate o usuario conectar
+    atualizar();
+  </script>
+</body>
+</html>

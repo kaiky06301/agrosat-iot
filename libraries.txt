@@ -1,0 +1,22 @@
+# Bibliotecas necessarias - AgroSat ESP32
+# ----------------------------------------
+# No Wokwi (wokwi.com): abra a aba "Library Manager" do projeto e
+# adicione cada uma destas pelo nome. O Wokwi resolve as dependencias.
+#
+# Na Arduino IDE: instale o board "esp32" (Espressif Systems) e as libs abaixo
+# pelo Gerenciador de Bibliotecas.
+
+# Sensor DHT22 (temperatura + umidade do ar)
+DHT sensor library          # by Adafruit
+Adafruit Unified Sensor     # dependencia da DHT sensor library
+
+# Display LCD I2C 16x2
+LiquidCrystal_I2C           # by Frank de Brabander (Marco Schwartz)
+
+# JSON nas respostas REST e no payload MQTT
+ArduinoJson                 # by Benoit Blanchon (v6.x)
+
+# Cliente MQTT
+PubSubClient                # by Nick O'Leary
+
+# Observacao: WiFi.h, WebServer.h e Wire.h ja vem com o core do ESP32.

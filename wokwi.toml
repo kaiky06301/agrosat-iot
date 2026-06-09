@@ -1,0 +1,8 @@
+# Configuracao do projeto Wokwi - AgroSat ESP32
+# Usado pela extensao "Wokwi for VS Code" para simular localmente.
+# No site wokwi.com nao e necessario: basta colar o .ino e o diagram.json.
+
+[wokwi]
+version = 1
+firmware = ".pio/build/esp32dev/firmware.bin"
+elf = ".pio/build/esp32dev/firmware.elf"

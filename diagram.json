@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "author": "Kaiky - AgroSat FIAP 2026/1",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "potSolo",
+      "top": -120,
+      "left": -200,
+      "attrs": { "value": "512" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr",
+      "top": 40,
+      "left": -210,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": 180,
+      "left": -180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "rele",
+      "top": -150,
+      "left": 230,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledAlerta",
+      "top": 40,
+      "left": 240,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 150,
+      "left": 240,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": -260,
+      "left": 40,
+      "attrs": { "pins": "i2c" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rLed",
+      "top": 60,
+      "left": 180,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "esp:GND.1", "potSolo:GND", "black", [ "v0" ] ],
+    [ "esp:3V3", "potSolo:VCC", "red", [ "v0" ] ],
+    [ "esp:D34", "potSolo:SIG", "green", [ "v0" ] ],
+
+    [ "esp:GND.2", "ldr:GND", "black", [ "v0" ] ],
+    [ "esp:3V3", "ldr:VCC", "red", [ "v0" ] ],
+    [ "esp:D35", "ldr:AO", "green", [ "v0" ] ],
+
+    [ "esp:GND.2", "dht:GND", "black", [ "v0" ] ],
+    [ "esp:3V3", "dht:VCC", "red", [ "v0" ] ],
+    [ "esp:D15", "dht:SDA", "green", [ "v0" ] ],
+
+    [ "esp:D26", "rele:IN", "orange", [ "v0" ] ],
+    [ "esp:3V3", "rele:VCC", "red", [ "v0" ] ],
+    [ "esp:GND.1", "rele:GND", "black", [ "v0" ] ],
+
+    [ "esp:D2", "rLed:1", "blue", [ "v0" ] ],
+    [ "rLed:2", "ledAlerta:A", "blue", [ "v0" ] ],
+    [ "ledAlerta:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:D27", "buzzer:1", "purple", [ "v0" ] ],
+    [ "buzzer:2", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:D21", "lcd:SDA", "green", [ "v0" ] ],
+    [ "esp:D22", "lcd:SCL", "yellow", [ "v0" ] ],
+    [ "esp:3V3", "lcd:VCC", "red", [ "v0" ] ],
+    [ "esp:GND.1", "lcd:GND", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
